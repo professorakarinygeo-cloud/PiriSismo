@@ -1,0 +1,2 @@
+# PiriSismo Live
+Execute `npm start` na pasta live com DEVICE_TOKEN definido no ambiente. Hospede em servidor Node.js com HTTPS (GitHub Pages não executa Node). ESP32: POST /api/live, Authorization: Bearer TOKEN, Content-Type: application/json, corpo {"value": 0 a 100}. Use TLS com certificado validado. Nunca publique o token. O índice deve ser calibrado no firmware. Localização pública regional fixa, sem GPS. Histórico em memória, até 300 amostras, perdido ao reiniciar. Nenhum dado simulado.
