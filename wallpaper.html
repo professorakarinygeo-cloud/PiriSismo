@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PiriWallpaper • PiriSismo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#271348,#070a16 70%);color:#eff2ff;font:16px system-ui,sans-serif}
+main{max-width:940px;margin:auto;padding:24px}h1{color:#d9b1ff}a{color:#8df5ff}section{background:#10152bea;border:1px solid #50387b;border-radius:18px;padding:20px;margin-top:17px}
+label{display:block;margin:13px 0;color:#c6cee8}select,input[type=file]{display:block;margin-top:7px;max-width:100%;color:white}
+button{background:linear-gradient(100deg,#7435d9,#3058b9);border:1px solid #a47cff;color:white;border-radius:12px;padding:12px;margin:4px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+.preview{background:#05080d;border:2px solid #768297;padding:10px;display:inline-block;max-width:100%;border-radius:8px}
+canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}
+#display{width:576px;max-width:100%}small,p{color:#b4c1dd}code{overflow-wrap:anywhere;color:#9ef1ff}
+#source{max-width:200px;max-height:160px;object-fit:contain;border:1px solid #53607f}
+</style></head><body><main>
+<a href="index.html">← Voltar para PiriSismo</a><h1>🖼️ PiriWallpaper</h1>
+<p>Converta fotos para papel de parede monocromático do seu ESP32. Tudo acontece neste navegador: sua imagem não é enviada para servidores.</p>
+<section><h2>1. Escolha uma imagem</h2>
+<input id="image" type="file" accept="image/*">
+<label>Tamanho da tela
+<select id="size"><option value="72x40">72 × 40 (exemplo da telinha)</option><option value="128x64">128 × 64</option><option value="64x32">64 × 32</option></select></label>
+<label>Enquadramento
+<select id="fit"><option value="cover">Preencher / recortar</option><option value="contain">Mostrar foto inteira</option></select></label>
+<label>Conversão
+<select id="mode"><option value="threshold">Alto contraste (mais limpo)</option><option value="dither">Pontilhado (mais tons visuais)</option></select></label>
+<label><input id="invert" type="checkbox"> Inverter preto e branco</label>
+<label>Contraste: <output id="contrastValue">110%</output>
+<input id="contrast" type="range" min="50" max="250" value="110"></label>
+<img id="source" alt="Foto original selecionada" hidden></section>
+<section><h2>2. Prévia na telinha</h2><div class="preview"><canvas id="display" width="72" height="40"></canvas></div>
+<p id="state" aria-live="polite">Escolha uma foto para começar.</p>
+<button id="png" disabled>Baixar PNG</button>
+<button id="bin" disabled>Baixar bitmap .bin</button>
+<button id="h" disabled>Baixar código U8g2 .h</button></section>
+<section><h2>3. Colocar no ESP32</h2><p>O arquivo <code>.bin</code> contém 1 bit por pixel, em linhas, com os bits mais significativos primeiro. O <code>.h</code> usa bytes no formato XBM adequado para <code>U8g2.drawXBMP()</code>. As dimensões devem corresponder à tela instalada.</p>
+<p><strong>Atenção:</strong> esta versão converte e baixa a imagem. Enviar diretamente por Wi-Fi e salvá-la no ESP32 exige instalar firmware que receba o arquivo; isso ainda não está incluído.</p></section>
+</main><script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), cv=$('display'),ctx=cv.getContext('2d',{willReadFrequently:true});
+const image=new Image();let url=null,ready=false,bytes=null,xbm=null;
+const ids=['png','bin','h'];
+function convert(){
+ if(!ready)return;
+ const [w,h]=$('size').value.split('x').map(Number);
+ cv.width=w;cv.height=h;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+ const scale= $('fit').value==='cover'?Math.max(w/image.naturalWidth,h/image.naturalHeight):Math.min(w/image.naturalWidth,h/image.naturalHeight);
+ const dw=image.naturalWidth*scale,dh=image.naturalHeight*scale;
+ ctx.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh);
+ let data=ctx.getImageData(0,0,w,h),pix=new Float32Array(w*h),factor=Number($('contrast').value)/100;
+ for(let i=0;i<pix.length;i++){let off=i*4;let lum=.2126*data.data[off]+.7152*data.data[off+1]+.0722*data.data[off+2];pix[i]=Math.max(0,Math.min(255,(lum-128)*factor+128));}
+ const on=new Uint8Array(w*h),dither=$('mode').value==='dither',invert=$('invert').checked;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,old=pix[i],v=old>=128?255:0;on[i]=invert?(v?0:1):(v?1:0);
+   if(dither){const err=old-v;const add=(xx,yy,k)=>{if(xx>=0&&xx<w&&yy<h)pix[yy*w+xx]+=err*k};
+    add(x+1,y,7/16);add(x-1,y+1,3/16);add(x,y+1,5/16);add(x+1,y+1,1/16);}
+ }
+ bytes=new Uint8Array(Math.ceil(w*h/8));xbm=new Uint8Array(Math.ceil(w/8)*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let n=y*w+x;if(on[n]){bytes[n>>3]|=1<<(7-(n&7));xbm[y*Math.ceil(w/8)+(x>>3)]|=1<<(x&7);}
+ let c=n*4,v=on[n]?255:0;data.data[c]=v;data.data[c+1]=v;data.data[c+2]=v;data.data[c+3]=255;}
+ ctx.putImageData(data,0,0);
+ $('state').textContent=w+' × '+h+' pixels • '+bytes.length+' bytes no bitmap compacto • '+xbm.length+' bytes no XBM.';
+ ids.forEach(id=>$(id).disabled=false);
+}
+$('image').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/')){$('state').textContent='Escolha um arquivo de imagem.';return;}
+ if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);ready=false;ids.forEach(id=>$(id).disabled=true);
+ image.onload=()=>{ready=true;$('source').src=url;$('source').hidden=false;convert()};
+ image.onerror=()=>{$('state').textContent='Não foi possível abrir a foto.'};image.src=url;
+});
+for(const id of ['size','fit','mode','invert','contrast'])$(id).addEventListener('input',()=>{$('contrastValue').textContent=$('contrast').value+'%';convert()});
+function download(blob,name){let link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+$('png').onclick=()=>cv.toBlob(b=>{if(b)download(b,'piriwallpaper.png')},'image/png');
+$('bin').onclick=()=>{if(bytes)download(new Blob([bytes],{type:'application/octet-stream'}),'piriwallpaper.bin')};
+$('h').onclick=()=>{if(!xbm)return;let w=cv.width,h=cv.height;let lines=[];
+ for(let i=0;i<xbm.length;i+=12)lines.push('  '+Array.from(xbm.slice(i,i+12),v=>'0x'+v.toString(16).padStart(2,'0')).join(', '));
+ const header='#pragma once\n#include <Arduino.h>\n#define PIRIWALLPAPER_WIDTH '+w+'\n#define PIRIWALLPAPER_HEIGHT '+h+'\n// U8g2: u8g2.drawXBMP(0, 0, PIRIWALLPAPER_WIDTH, PIRIWALLPAPER_HEIGHT, piriwallpaper_bits);\nconst unsigned char piriwallpaper_bits[] PROGMEM = {\n'+lines.join(',\n')+'\n};\n';
+ download(new Blob([header],{type:'text/plain;charset=utf-8'}),'piriwallpaper.h')};
+})();
+</script></body></html>
