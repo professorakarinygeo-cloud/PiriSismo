@@ -30,14 +30,14 @@ canvas{display:block;max-width:100%;height:auto;image-rendering:pixelated}
 <p id="state" aria-live="polite">Escolha uma foto para começar.</p>
 <button id="png" disabled>Baixar PNG</button>
 <button id="bin" disabled>Baixar bitmap .bin</button>
-<button id="h" disabled>Baixar código U8g2 .h</button></section>
+<button id="sync" disabled>Baixar wallpaper.bin para PiriSync</button><button id="h" disabled>Baixar código U8g2 .h</button></section>
 <section><h2>3. Colocar no ESP32</h2><p>O arquivo <code>.bin</code> contém 1 bit por pixel, em linhas, com os bits mais significativos primeiro. O <code>.h</code> usa bytes no formato XBM adequado para <code>U8g2.drawXBMP()</code>. As dimensões devem corresponder à tela instalada.</p>
-<p><strong>Atenção:</strong> esta versão converte e baixa a imagem. Enviar diretamente por Wi-Fi e salvá-la no ESP32 exige instalar firmware que receba o arquivo; isso ainda não está incluído.</p></section>
+<p><strong>PiriSync:</strong> selecione 72 × 40, baixe wallpaper.bin pelo botão PiriSync e <a href="https://github.com/professorakarinygeo-cloud/PiriSismo/upload/main" target="_blank" rel="noopener">envie o arquivo à raiz do repositório</a>, substituindo o existente e confirmando o commit. O firmware consulta o arquivo a cada minuto; o cache pode atrasar a atualização. O arquivo é público. Não envie fotos privadas nem senhas. É necessário ter permissão de escrita no GitHub.</p></section>
 </main><script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id), cv=$('display'),ctx=cv.getContext('2d',{willReadFrequently:true});
 const image=new Image();let url=null,ready=false,bytes=null,xbm=null;
-const ids=['png','bin','h'];
+const ids=['png','bin','h','sync'];
 function convert(){
  if(!ready)return;
  const [w,h]=$('size').value.split('x').map(Number);
@@ -58,7 +58,7 @@ function convert(){
  let c=n*4,v=on[n]?255:0;data.data[c]=v;data.data[c+1]=v;data.data[c+2]=v;data.data[c+3]=255;}
  ctx.putImageData(data,0,0);
  $('state').textContent=w+' × '+h+' pixels • '+bytes.length+' bytes no bitmap compacto • '+xbm.length+' bytes no XBM.';
- ids.forEach(id=>$(id).disabled=false);
+ ids.forEach(id=>$(id).disabled=false); $('sync').disabled=w!==72||h!==40;
 }
 $('image').addEventListener('change',e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith('image/')){$('state').textContent='Escolha um arquivo de imagem.';return;}
  if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(f);ready=false;ids.forEach(id=>$(id).disabled=true);
@@ -69,6 +69,7 @@ for(const id of ['size','fit','mode','invert','contrast'])$(id).addEventListener
 function download(blob,name){let link=document.createElement('a'),u=URL.createObjectURL(blob);link.href=u;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
 $('png').onclick=()=>cv.toBlob(b=>{if(b)download(b,'piriwallpaper.png')},'image/png');
 $('bin').onclick=()=>{if(bytes)download(new Blob([bytes],{type:'application/octet-stream'}),'piriwallpaper.bin')};
+$('sync').onclick=()=>{if(xbm&&cv.width===72&&cv.height===40)download(new Blob([xbm],{type:'application/octet-stream'}),'wallpaper.bin')};
 $('h').onclick=()=>{if(!xbm)return;let w=cv.width,h=cv.height;let lines=[];
  for(let i=0;i<xbm.length;i+=12)lines.push('  '+Array.from(xbm.slice(i,i+12),v=>'0x'+v.toString(16).padStart(2,'0')).join(', '));
  const header='#pragma once\n#include <Arduino.h>\n#define PIRIWALLPAPER_WIDTH '+w+'\n#define PIRIWALLPAPER_HEIGHT '+h+'\n// U8g2: u8g2.drawXBMP(0, 0, PIRIWALLPAPER_WIDTH, PIRIWALLPAPER_HEIGHT, piriwallpaper_bits);\nconst unsigned char piriwallpaper_bits[] PROGMEM = {\n'+lines.join(',\n')+'\n};\n';
