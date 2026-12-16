@@ -1,1 +1,13 @@
-{"name":"pirisismo-live","version":"1.0.0","scripts":{"start":"node server.js"},"engines":{"node":">=20"}}
+{
+  "name": "pirisismo-live",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

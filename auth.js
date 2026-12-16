@@ -61,8 +61,16 @@
       appId: "1:154067910321:web:885ac996b441e8f50bec90"
     });
     const auth = getAuth(app);
+    window.PiriAuth = {
+      verified: () => !!auth.currentUser?.emailVerified,
+      token: async () => {
+        if (!auth.currentUser?.emailVerified) throw Error("Entre e confirme seu e-mail primeiro.");
+        return auth.currentUser.getIdToken();
+      }
+    };
 
     function render(user) {
+      window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified:!!user?.emailVerified}}));
       form.hidden = !!user;
       account.hidden = !user;
       el("unverified").hidden = !user || user.emailVerified;
