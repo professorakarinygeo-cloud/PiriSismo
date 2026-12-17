@@ -1,42 +1,8 @@
 // PiriSismo — autenticação Firebase (e-mail e senha).
 // Configuração pública do aplicativo Web; não coloque chaves privadas aqui.
 (async () => {
-  const panel = document.createElement("section");
-  panel.id = "piri-auth";
-  panel.innerHTML = `
-    <style>
-      #piri-auth [hidden]{display:none!important}
-      #piri-auth form{display:grid;gap:10px;max-width:430px}
-      #piri-auth label{display:grid;gap:5px}
-      #piri-auth input{width:100%;padding:12px;border:1px solid #50387b;border-radius:10px;background:#090d20;color:#edf0ff;font:inherit}
-      #piri-auth button:disabled{opacity:.6;cursor:wait}
-      #piri-auth .piri-auth-actions{display:flex;flex-wrap:wrap;gap:5px}
-      #piri-auth .piri-auth-actions button{margin:0}
-      #piri-auth a{color:#8df5ff}
-    </style>
-    <h2>Minha conta</h2>
-    <p id="piri-auth-status" role="status" aria-live="polite">Conectando ao Firebase...</p>
-    <form id="piri-auth-form" hidden>
-      <label>E-mail<input id="piri-auth-email" type="email" autocomplete="email" required></label>
-      <label>Senha<input id="piri-auth-password" type="password" autocomplete="current-password" required></label>
-      <div class="piri-auth-actions">
-        <button type="submit">Entrar</button>
-        <button type="button" id="piri-auth-register">Criar conta</button>
-        <button type="button" id="piri-auth-reset">Esqueci a senha</button>
-      </div>
-    </form>
-    <div id="piri-auth-account" hidden>
-      <p id="piri-auth-user"></p>
-      <div id="piri-auth-unverified" class="piri-auth-actions" hidden>
-        <button type="button" id="piri-auth-resend">Reenviar confirmação</button>
-        <button type="button" id="piri-auth-check">Já confirmei</button>
-      </div>
-      <button type="button" id="piri-auth-logout">Sair</button>
-    </div>`;
-  const header = document.querySelector("main > header");
-  if (header) header.after(panel);
-  else document.body.prepend(panel);
-
+  const panel = document.getElementById("piri-auth");
+  if (!panel) return;
   const el = id => document.getElementById("piri-auth-" + id);
   const status = message => { el("status").textContent = message; };
   const form = el("form");
@@ -87,7 +53,7 @@
       "auth/user-not-found":"E-mail ou senha incorretos.",
       "auth/email-already-in-use":"Já existe uma conta com este e-mail.",
       "auth/weak-password":"Escolha uma senha mais forte (mínimo de 6 caracteres).",
-      "auth/operation-not-allowed":"O provedor e-mail/senha não está ativado no Firebase.",
+      "auth/operation-not-allowed":"O acesso por e-mail ainda não está disponível.",
       "auth/too-many-requests":"Muitas tentativas. Aguarde e tente novamente.",
       "auth/network-request-failed":"Falha de conexão. Verifique a internet.",
       "auth/unauthorized-domain":"O administrador precisa autorizar o domínio no Firebase."
@@ -107,6 +73,8 @@
       }
     }
     onAuthStateChanged(auth, render, () => status("Não foi possível verificar sua sessão."));
+    panel.querySelectorAll("button").forEach(button => button.disabled = false);
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified:!!auth.currentUser?.emailVerified}})), {once:true});
     form.addEventListener("submit", event => {
       event.preventDefault();
       run(async () => {
@@ -150,6 +118,6 @@
       status("Você saiu da sua conta.");
     }));
   } catch (error) {
-    status("Não foi possível carregar a autenticação. Verifique a internet e recarregue a página.");
+    status("Não foi possível carregar o login por e-mail. Recarregue a página quando estiver conectado à internet.");
   }
 })();
