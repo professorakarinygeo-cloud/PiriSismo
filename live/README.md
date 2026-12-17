@@ -12,3 +12,7 @@ No Render, redeploy após a alteração e confirme que GET /api/auth-policy reto
 - As coordenadas publicadas são arredondadas a 0,1 grau e representam localização regional. Não informe endereço residencial. A pesquisa geográfica utiliza posição aproximada localmente, sem enviá-la ao servidor.
 - Configure PIRISISMO_DB_PATH para disco persistente no Render; caso contrário, dados e vínculos podem desaparecer durante redeploys. ALLOWED_ORIGIN limita CORS; não substitui autenticação.
 - O Firebase Admin valida ID tokens com as chaves públicas do Google. Se o ambiente exigir credenciais administrativas, configure-as como segredo no Render, nunca no repositório. A verificação padrão não checa revogação imediata.
+
+## Pareamento autônomo ESP32-C3
+
+O firmware em `arduino/PiriSismoBLE` salva a chave individual e Wi-Fi enviados via BLE autenticado; o ESP32 publica por HTTPS com validação de certificado. `GET /api/auth-policy` retorna `pairingVersion: 1`. `POST /api/stations/:id/rekey` exige ID token Firebase de e-mail confirmado do proprietário; gera uma nova chave e revoga a anterior. Não há senha de usuário nem Wi-Fi no servidor. Consulte o README da pasta do firmware.
