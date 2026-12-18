@@ -18,21 +18,31 @@ No Render, redeploy após a alteração e confirme que GET /api/auth-policy reto
 O firmware em `arduino/PiriSismoBLE` salva a chave individual e Wi-Fi enviados via BLE autenticado; o ESP32 publica por HTTPS com validação de certificado. `GET /api/auth-policy` retorna `pairingVersion: 1`. `POST /api/stations/:id/rekey` exige ID token Firebase do proprietário verificado; gera uma nova chave e revoga a anterior. Não há senha de usuário nem Wi-Fi no servidor. Consulte o README da pasta do firmware.
 
 
-## Login por WhatsApp (opcional)
-PiriSismo integra o projeto externo [shopverseweb/otp-system](https://github.com/shopverseweb/otp-system) (MIT). O código de acesso é gerado, enviado e validado pelo próprio gateway via `POST /api/v1/otp/send` e `POST /api/v1/otp/verify`. Não publicamos credenciais nem geramos códigos no navegador. O Firebase continua emitindo a sessão autenticada, e o login por e-mail permanece disponível.
+## Login por WhatsApp com AuthWapp (opcional)
+PiriSismo usa o projeto externo de código aberto [HI-techstore/AuthWapp](https://github.com/HI-techstore/AuthWapp) (licença MIT). O AuthWapp gera, envia e verifica os códigos pelo endpoint `POST /api/v1/otp/send` e `POST /api/v1/otp/verify`. O Firebase emite a sessão autenticada. O login por e-mail existente permanece disponível.
 
-O gateway usa Baileys, uma integração **não oficial**: avalie os termos do WhatsApp e o risco de suspensão. Não conecte um número pessoal ou compartilhado a um serviço não auditado. Software gratuito não garante hospedagem gratuita nem mensagem entregue. Preferencialmente hospede uma instância própria auditada do projeto e configure um número autorizado no painel do gateway. A instância demonstrativa não é pré-configurada no PiriSismo.
+### Hospedar o AuthWapp
+O AuthWapp não é um serviço pronto na internet. Execute uma instância própria do [repositório original](https://github.com/HI-techstore/AuthWapp) em um servidor Node.js 20.12+ ou Docker que suporte uma conexão contínua. Uma possibilidade é criar um Web Service no Render apontando para o repositório público original, usando Node (build `npm ci`, start `npm start`), ou seu Dockerfile. Isso cria um serviço separado do PiriSismo Live. Revise o código e a documentação do AuthWapp antes de executar. Hospedagem e armazenamento persistente podem ter custos; instâncias gratuitas que suspendem ou reiniciam não garantem disponibilidade nem permanência da sessão. Não prometa entrega ininterrupta.
 
-No painel Render do servidor `live`, configure as variáveis de ambiente (não faça commits dos valores):
-- `OTP_GATEWAY_URL`: URL HTTPS da instância autorizada do WhatsApp OTP Gateway, sem /api/v1.
-- `OTP_GATEWAY_API_KEY`: chave específica do projeto PiriSismo criada no dashboard Connected Projects do gateway. Conserve como segredo.
-- `PIRI_WHATSAPP_SECRET`: segredo aleatório estável de no mínimo 32 caracteres. Não altere sem migrar identidades existentes: determina o UID estável do número.
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: credencial administrativa do projeto Firebase pirisismo, armazenada como segredo no Render. Permissões de criação de contas, claims e assinatura de tokens. Nunca exponha em um frontend ou repositório.
+Configure no ambiente do AuthWapp, sem publicar valores privados:
+- `AUTHWAPP_API_KEY`: chave aleatória de pelo menos 32 caracteres, exclusiva.
+- `HOST=0.0.0.0`, permitindo o proxy HTTPS do seu host. O host normalmente fornece a variável PORT.
+- `APP_NAME=PiriSismo`
+- `DRY_RUN=false`, `LINKED_DEVICE=true`, `OTP_LENGTH=6`, `OTP_TTL_SECONDS=300`, `OTP_MAX_ATTEMPTS=5`.
+- `DATA_DIR`: diretório privado em volume persistente, com acesso restrito. Sem volume, será necessário parear novamente após reinicializações.
+- Use somente um número próprio dedicado e autorizado. O pareamento do AuthWapp é feito pelo proprietário do número conforme a documentação do projeto, a partir de sua sessão privada de servidor. Não publique QR, código de pareamento, chaves ou arquivos de sessão.
+
+O modo linked-device usa Baileys, não a API oficial do WhatsApp, e pode resultar em suspensão por violar termos. O software é gratuito, mas a hospedagem e a disponibilidade não são garantidas. Para produção, considere uma integração oficial; o modo oficial do AuthWapp exige uma configuração Meta distinta e não é utilizado por este adaptador.
+
+### Conectar o PiriSismo Live ao AuthWapp
+No ambiente do servidor `live` (Render), configure:
+- `AUTHWAPP_URL`: endereço HTTPS da sua instância própria, sem /api/v1.
+- `AUTHWAPP_API_KEY`: a mesma chave secreta configurada na instância AuthWapp.
+- `PIRI_WHATSAPP_SECRET`: segredo aleatório estável de no mínimo 32 caracteres, distinto da chave do gateway. Não altere sem migrar identidades existentes.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: credencial administrativa segura do projeto Firebase pirisismo, com permissões de criação de contas, claims e assinatura de tokens. Nunca coloque em frontend ou GitHub.
 - `PIRI_WHATSAPP_ENABLED=true`: somente após a configuração do serviço.
 - `ALLOWED_ORIGIN`: origem HTTPS do site (padrão https://professorakarinygeo-cloud.github.io).
 
-Configure seis dígitos e cinco minutos no projeto do gateway. Depois do redeploy, GET /api/auth-policy mostra whatsappEnabled: true quando as variáveis necessárias estiverem presentes. Isso indica configuração, não confirmação de entrega. Verifique a prontidão do gateway em seu painel. Teste primeiro com um número próprio autorizado, antes de convidar usuários.
+Redeploy do PiriSismo Live. GET /api/auth-policy mostra whatsappEnabled: true quando as variáveis necessárias estiverem configuradas. Isso **não comprova entrega**. Teste primeiro com seu próprio número autorizado. O adaptador exige `dry_run: false` na API de sessão do AuthWapp e, para envio, uma sessão conectada, antes de permitir autenticação real. Não aceita código simulado.
 
-O PiriSismo mantém cada desafio privado ligado ao propósito aleatório e ao requestId do gateway. Só emite token Firebase após uma resposta de verificação positiva para o mesmo número e propósito. A troca de método não vincula automaticamente contas: e-mail e WhatsApp são contas independentes. Números podem ser reciclados; implemente recuperação de conta antes de depender desse método para propriedade permanente. O número é compartilhado com o gateway por consentimento e mantido temporariamente na memória do backend; revise a política de privacidade e os logs da instância do gateway.
-
-Os desafios, números temporários e cotas locais ficam em memória por instância e desaparecem com reinicialização. Teste em uma única instância. Antes de divulgar publicamente, adicione proteção antiabuso (CAPTCHA/Turnstile e cotas persistentes), monitoramento, revisão de segurança do gateway e de sua configuração. O WhatsApp começa desativado e falha de forma fechada sem credenciais.
+Cada desafio é vinculado ao número e a um propósito aleatório privado, e só emite sessão após verificação positiva do gateway. As contas de e-mail e WhatsApp são independentes; não há vínculo automático de estações. Números podem ser reciclados: implemente recuperação da conta. O número é enviado ao gateway mediante consentimento. Desafios, números temporários e cotas locais ficam em memória e desaparecem com reinícios. Antes de liberar amplamente, adicione CAPTCHA/Turnstile, cotas persistentes e monitoramento de abuso. O AuthWapp começa desativado e falha de forma fechada sem credenciais.
