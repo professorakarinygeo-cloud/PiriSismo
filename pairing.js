@@ -5,7 +5,7 @@
   const STATUS="a1f38e04-6b52-4b14-a837-5e9296d87001";
   const section=document.createElement("section");section.id="piri-pairing";
   section.innerHTML=`<h2>Vincular meu ESP32-C3</h2>
-    <p>Entre com seu e-mail confirmado e ligue o PiriSismo. O aparelho receberá uma chave própria; sua senha de login não será enviada.</p>
+    <p>Entre com sua conta verificada e ligue o PiriSismo. O aparelho receberá uma chave própria; sua senha de login não será enviada.</p>
     <button id="pair-find" type="button">Encontrar e parear por Bluetooth</button>
     <button id="pair-disconnect" type="button">Desconectar Bluetooth</button>
     <p id="pair-status" role="status" aria-live="polite">Aguardando aparelho.</p>
@@ -61,7 +61,7 @@
   window.addEventListener("piri-auth-state",e=>{if(!e.detail.verified)reset();});
   el("find").onclick=async()=>{
     if(busy)return;
-    if(!auth()){status("Entre na sua conta PiriSismo e confirme seu e-mail primeiro.");document.getElementById("piri-auth")?.scrollIntoView();return;}
+    if(!auth()){status("Entre na sua conta PiriSismo verificada primeiro.");document.getElementById("piri-auth")?.scrollIntoView();return;}
     if(!navigator.bluetooth){status("Use Chrome no Android ou outro navegador com Bluetooth Web.");return;}
     reset(false);busy=true;el("result").textContent="";
     const g=generation;

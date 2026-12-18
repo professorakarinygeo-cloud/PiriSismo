@@ -1,4 +1,4 @@
-// PiriSismo — autenticação Firebase (e-mail e senha).
+// PiriSismo — autenticação Firebase (e-mail e senha ou WhatsApp por código).
 // Configuração pública do aplicativo Web; não coloque chaves privadas aqui.
 (async () => {
   const panel = document.getElementById("piri-auth");
@@ -15,7 +15,7 @@
     const sdk = "https://www.gstatic.com/firebasejs/" + version + "/";
     const [{ initializeApp }, {
       getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-      sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, reload
+      sendEmailVerification, sendPasswordResetEmail, signOut, onAuthStateChanged, reload, signInWithCustomToken
     }] = await Promise.all([import(sdk + "firebase-app.js"), import(sdk + "firebase-auth.js")]);
 
     const app = initializeApp({
@@ -27,25 +27,64 @@
       appId: "1:154067910321:web:885ac996b441e8f50bec90"
     });
     const auth = getAuth(app);
+    const api = "https://piri-sismo.onrender.com";
+    const waForm = el("wa-form");
+    let method = "email", waAvailable = false, challenge = null, whatsappVerifiedUid = null, renderId = 0;
+    const isVerified = user => !!(user?.emailVerified || (user && user.uid === whatsappVerifiedUid));
+    function updateMethods() {
+      const loggedIn = !!auth.currentUser;
+      el("methods").hidden = loggedIn;
+      form.hidden = loggedIn || method !== "email";
+      waForm.hidden = loggedIn || method !== "wa";
+      el("method-email").setAttribute("aria-pressed",String(method === "email"));
+      el("method-wa").setAttribute("aria-pressed",String(method === "wa"));
+      el("wa-send").disabled = !waAvailable || busy;
+      el("wa-verify").disabled = !waAvailable || !challenge || busy;
+    }
+    function clearChallenge(){
+      challenge=null;
+      el("wa-code").value="";
+      el("wa-codebox").hidden=true;
+      el("wa-code").required=false;
+      updateMethods();
+    }
     window.PiriAuth = {
-      verified: () => !!auth.currentUser?.emailVerified,
+      verified: () => isVerified(auth.currentUser),
       token: async () => {
-        if (!auth.currentUser?.emailVerified) throw Error("Entre e confirme seu e-mail primeiro.");
+        if (!isVerified(auth.currentUser)) throw Error("Entre com e-mail ou WhatsApp verificado primeiro.");
         return auth.currentUser.getIdToken();
       }
     };
-
-    function render(user) {
-      window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified:!!user?.emailVerified}}));
-      form.hidden = !!user;
+    async function render(user) {
+      const currentRender=++renderId;
+      whatsappVerifiedUid=null;
+      if(user?.uid.startsWith("wa:")){
+        try {
+          const result=await user.getIdTokenResult();
+          if(currentRender!==renderId||auth.currentUser?.uid!==user.uid)return;
+          if(result.claims.piri_whatsapp_verified===true)whatsappVerifiedUid=user.uid;
+        } catch {}
+      }
+      if(currentRender!==renderId||auth.currentUser?.uid!==user?.uid)return;
+      const verified=isVerified(user);
+      updateMethods();
+      window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified}}));
       account.hidden = !user;
-      el("unverified").hidden = !user || user.emailVerified;
-      el("user").textContent = user ? user.email || "Conta PiriSismo" : "";
-      status(!user ? "Entre ou crie sua conta." : user.emailVerified
+      el("unverified").hidden = !user || verified || !user.email;
+      el("user").textContent = user ? user.email || "Conta WhatsApp PiriSismo" : "";
+      status(!user ? "Entre ou crie sua conta." : verified
         ? "Conta verificada. Você está conectado!"
-        : "Confirme seu e-mail para concluir o cadastro.");
+        : "Confirme seu acesso para concluir o cadastro.");
     }
-
+    async function apiPost(path,data){
+      let response;
+      try {response=await fetch(api+path,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(data),signal:AbortSignal.timeout(55000)});}
+      catch{throw Error("Servidor indisponível. Tente de novo em alguns instantes.");}
+      let result;
+      try{result=await response.json();}catch{throw Error("Servidor indisponível.");}
+      if(!response.ok)throw Error(result.error||"Não foi possível concluir.");
+      return result;
+    }
     const messages = {
       "auth/invalid-email":"Informe um e-mail válido.",
       "auth/invalid-credential":"E-mail ou senha incorretos.",
@@ -66,21 +105,57 @@
       buttons.forEach(button => button.disabled = true);
       try { await action(); }
       catch (error) {
-        status(messages[error.code] || "Não foi possível concluir. Tente novamente.");
+        status(messages[error.code] || (method==="wa" && !error.code ? error.message : "Não foi possível concluir. Tente novamente."));
       } finally {
         busy = false;
         buttons.forEach(button => button.disabled = false);
+        updateMethods();
       }
     }
     onAuthStateChanged(auth, render, () => status("Não foi possível verificar sua sessão."));
     panel.querySelectorAll("button").forEach(button => button.disabled = false);
-    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified:!!auth.currentUser?.emailVerified}})), {once:true});
+    updateMethods();
+    el("method-email").onclick=()=>{method="email";clearChallenge();status("Entre com e-mail ou crie uma conta.");};
+    el("method-wa").onclick=()=>{method="wa";updateMethods();status("Use seu próprio número para entrar com WhatsApp.");};
+    el("wa-number").addEventListener("input",clearChallenge);
+    el("wa-send").onclick=()=>{
+      if(!waAvailable||!el("wa-number").reportValidity()||!el("wa-consent").reportValidity())return;
+      const number=el("wa-number").value.replace(/[\s()-]/g,"");
+      if(!/^\+[1-9]\d{9,14}$/.test(number)){status("Informe DDI e DDD, por exemplo +55 seguido do seu número.");return;}
+      run(async()=>{
+        clearChallenge();
+        const r=await apiPost("/api/auth/whatsapp/start",{number,consent:el("wa-consent").checked});
+        challenge=r.challenge;
+        el("wa-codebox").hidden=false;
+        el("wa-code").required=true;
+        status("Solicitação de código aceita. Abra o WhatsApp e digite os seis dígitos recebidos.");
+      });
+    };
+    waForm.addEventListener("submit",event=>{
+      event.preventDefault();
+      if(!challenge||!waAvailable||!waForm.reportValidity())return;
+      run(async()=>{
+        const r=await apiPost("/api/auth/whatsapp/verify",{challenge,code:el("wa-code").value.trim()});
+        const result=await signInWithCustomToken(auth,r.token);
+        clearChallenge();
+        el("wa-number").value="";
+        el("wa-consent").checked=false;
+        await render(result.user);
+      });
+    });
+    fetch(api+"/api/auth-policy",{cache:"no-store",signal:AbortSignal.timeout(15000)})
+      .then(r=>r.ok?r.json():null).then(p=>{
+        waAvailable=p?.whatsappEnabled===true;
+        el("wa-availability").textContent=waAvailable?"Código válido por 5 minutos.":"WhatsApp ainda não ativado no servidor. O e-mail continua disponível.";
+        updateMethods();
+      }).catch(()=>{el("wa-availability").textContent="Servidor indisponível. Use e-mail ou tente mais tarde.";updateMethods();});
+    if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.dispatchEvent(new CustomEvent("piri-auth-state",{detail:{verified:isVerified(auth.currentUser)}})), {once:true});
     form.addEventListener("submit", event => {
       event.preventDefault();
       run(async () => {
         const result = await signInWithEmailAndPassword(auth, email(), password());
         el("password").value = "";
-        render(result.user);
+        await render(result.user);
       });
     });
     el("register").addEventListener("click", () => {
@@ -111,13 +186,13 @@
       if (!auth.currentUser) return;
       await reload(auth.currentUser);
       await auth.currentUser.getIdToken(true);
-      render(auth.currentUser);
+      await render(auth.currentUser);
     }));
     el("logout").addEventListener("click", () => run(async () => {
       await signOut(auth);
       status("Você saiu da sua conta.");
     }));
   } catch (error) {
-    status("Não foi possível carregar o login por e-mail. Recarregue a página quando estiver conectado à internet.");
+    status("Não foi possível carregar a autenticação. Recarregue a página quando estiver conectado à internet.");
   }
 })();
