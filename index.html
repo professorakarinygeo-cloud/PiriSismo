@@ -41,7 +41,7 @@
         <button type="button" id="piri-auth-check">Já confirmei</button>
       </div>
       <button type="button" id="piri-auth-logout">Sair</button>
-    </div></section><script src="auth.js?v=5" async></script><a href="#globo" style="color:#8df5ff">🌍 Globo 3D</a> <a href="wallpaper.html" style="color:#8df5ff;margin-left:16px">🖼️ PiriWallpaper • Converter imagens</a><div style="display:flex;justify-content:center;margin:12px 0 20px"><img src="file_000000006bc4820ea10e1390f4aba950.png" alt="Mascote PiriSismo" style="display:block;width:100%;max-width:620px;height:auto;filter:drop-shadow(0 0 20px #8b45ff55)"></div><p>Estação experimental de monitoramento de vibrações • Somente dados reais</p><div class="grid"><div class="tile">Leitura atual<strong id="current">—</strong><small>ADC</small></div><div class="tile">Maior registro<strong id="peak">—</strong><small>ADC</small></div><div class="tile">Amostras recebidas<strong id="count">0</strong></div><div class="tile">Eventos<strong id="events">0</strong></div></div><section><small>01 / SINAL AO VIVO</small><h2>Monitor de vibrações</h2><canvas id="graph" width="1000" height="240"></canvas><div id="noise-controls" style="margin:12px 0"><button id="noise-calibrate" type="button">Calibrar ruído (5 s)</button><button id="noise-toggle" type="button" disabled>Ver sinal bruto</button><button id="noise-off" type="button" disabled>Desativar filtro</button><p id="noise-state" role="status" aria-live="polite">Sinal bruto. Deixe o aparelho parado e calibre para descontar a faixa de repouso.</p><p id="noise-signal" style="color:#8df5ff">Desvio filtrado: —</p><small style="letter-spacing:0">O filtro destaca desvios fora da faixa medida de repouso. Pode ocultar vibrações pequenas que se misturam ao ruído. CSV e valores brutos são preservados.</small></div><p id="msg">Aguardando conexão USB. Nenhum dado recebido.</p><button id="connect">Conectar Arduino USB</button><button id="disconnect">Desconectar</button><button id="export">Exportar CSV</button><label> <span id="threshold-label">Limiar de evento (ADC bruto)</span> <input id="threshold" type="number" min="1" max="1023" value="100" style="width:80px"></label></section><section><small>02 / RECORDES</small><h2>Maior vibração registrada</h2><p id="record">Nenhum registro.</p></section><section><small>03 / ARQUIVO</small><h2>Histórico de eventos</h2><ul id="history"></ul></section><section><small>04 / SISMÓGRAFOS OFICIAIS</small><h2>Magnitudes oficiais registradas</h2><p>Magnitude de momento (Mw) ou outra escala indicada pelo órgão de origem. Valores publicados pelo USGS, não calculados pelo Arduino.</p><div class="grid"><div class="tile">Último terremoto catalogado<strong id="officialmag">—</strong><small id="magtype">Escala ainda não disponível</small></div><div class="tile">Local registrado<strong id="officialplace" style="font-size:20px">—</strong></div><div class="tile">Data / hora<strong id="officialtime" style="font-size:18px">—</strong></div></div><p id="officialstate" aria-live="polite">Dados oficiais ainda não consultados.</p><button id="officialrefresh">Atualizar registros oficiais</button><p><a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener noreferrer" style="color:#8df5ff">Consultar mapa sísmico do USGS</a></p><p><strong>Magnitude do PiriSismo:</strong> <span id="localmagnitude">Indisponível: é necessário um sistema sismológico calibrado, a distância do epicentro e um método validado.</span> Os valores ADC representam apenas a vibração relativa captada pelo sensor. Não equivalem à magnitude Richter ou Mw.</p></section><footer>Leitura relativa do sensor, não magnitude Richter. Dados mantidos nesta sessão. Web Serial requer navegador compatível, como Chrome ou Edge no computador.</footer><a href="#globo" style="color:#8df5ff">Abrir Globo 3D</a><section id="globo"><small>05 / OBSERVAÇÃO GLOBAL</small><h2>🌍 Globo 3D • NASA / USGS</h2><button id="gps">Minha localização</button><button id="gpsstop">Parar localização</button><button id="nasarefresh">Atualizar satélite</button><p id="gpsstate">Localização privada, somente neste navegador. Não representa a posição do Arduino.</p><p id="nasastate">Carregando imagens NASA...</p><p id="quakestate"></p><div id="earth3d" style="height: min(65vh,620px);min-height:340px;position:relative;overflow:hidden;border-radius:15px"></div><p>Imagens NASA GIBS • Eventos USGS das últimas 24 horas • Sem dados simulados. Imagens diárias podem ter atraso e lacunas.</p></section><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Widgets/widgets.css"><style>#earth3d canvas{height:100%;width:100%;background:none;border-radius:0}</style><script>window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/';</script><script src="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Cesium.js"></script><script>
+    </div></section><script src="auth.js?v=5" async></script><a href="#globo" style="color:#8df5ff">🌍 Globo 3D</a> <a href="wallpaper.html" style="color:#8df5ff;margin-left:16px">🖼️ PiriWallpaper • Converter imagens</a><div style="display:flex;justify-content:center;margin:12px 0 20px"><img src="file_000000006bc4820ea10e1390f4aba950.png" alt="Mascote PiriSismo" style="display:block;width:100%;max-width:620px;height:auto;filter:drop-shadow(0 0 20px #8b45ff55)"></div><p>Estação experimental de monitoramento de vibrações • Somente dados reais</p><div class="grid"><div class="tile">Leitura atual<strong id="current">—</strong><small>ADC</small></div><div class="tile">Maior registro<strong id="peak">—</strong><small>ADC</small></div><div class="tile">Amostras recebidas<strong id="count">0</strong></div><div class="tile">Eventos<strong id="events">0</strong></div></div><section><small>01 / SINAL AO VIVO</small><h2>Monitor de vibrações</h2><canvas id="graph" width="1000" height="240"></canvas><div id="noise-controls" style="margin:12px 0"><button id="noise-calibrate" type="button">Calibrar ruído (5 s)</button><button id="noise-toggle" type="button" disabled>Ver sinal bruto</button><button id="noise-adapt" type="button" disabled>Pausar ajuste automático</button><button id="noise-off" type="button" disabled>Desativar filtro</button><p id="noise-state" role="status" aria-live="polite">Sinal bruto. Deixe o aparelho parado e calibre para descontar a faixa de repouso.</p><p id="noise-signal" style="color:#8df5ff">Desvio filtrado: —</p><small style="letter-spacing:0">O ajuste automático acompanha padrões repetitivos e lentos; não identifica fisicamente a origem do sinal. Pode absorver vibrações sustentadas ou pequenas. Os valores anteriores do gráfico filtrado e o CSV bruto são preservados. Para usar a calibração de distância sem alterações da referência, pause o ajuste automático quando o sinal estabilizar.</small></div><p id="msg">Aguardando conexão USB. Nenhum dado recebido.</p><button id="connect">Conectar Arduino USB</button><button id="disconnect">Desconectar</button><button id="export">Exportar CSV</button><label> <span id="threshold-label">Limiar de evento (ADC bruto)</span> <input id="threshold" type="number" min="1" max="1023" value="100" style="width:80px"></label></section><section><small>02 / RECORDES</small><h2>Maior vibração registrada</h2><p id="record">Nenhum registro.</p></section><section><small>03 / ARQUIVO</small><h2>Histórico de eventos</h2><ul id="history"></ul></section><section><small>04 / SISMÓGRAFOS OFICIAIS</small><h2>Magnitudes oficiais registradas</h2><p>Magnitude de momento (Mw) ou outra escala indicada pelo órgão de origem. Valores publicados pelo USGS, não calculados pelo Arduino.</p><div class="grid"><div class="tile">Último terremoto catalogado<strong id="officialmag">—</strong><small id="magtype">Escala ainda não disponível</small></div><div class="tile">Local registrado<strong id="officialplace" style="font-size:20px">—</strong></div><div class="tile">Data / hora<strong id="officialtime" style="font-size:18px">—</strong></div></div><p id="officialstate" aria-live="polite">Dados oficiais ainda não consultados.</p><button id="officialrefresh">Atualizar registros oficiais</button><p><a href="https://earthquake.usgs.gov/earthquakes/map/" target="_blank" rel="noopener noreferrer" style="color:#8df5ff">Consultar mapa sísmico do USGS</a></p><p><strong>Magnitude do PiriSismo:</strong> <span id="localmagnitude">Indisponível: é necessário um sistema sismológico calibrado, a distância do epicentro e um método validado.</span> Os valores ADC representam apenas a vibração relativa captada pelo sensor. Não equivalem à magnitude Richter ou Mw.</p></section><footer>Leitura relativa do sensor, não magnitude Richter. Dados mantidos nesta sessão. Web Serial requer navegador compatível, como Chrome ou Edge no computador.</footer><a href="#globo" style="color:#8df5ff">Abrir Globo 3D</a><section id="globo"><small>05 / OBSERVAÇÃO GLOBAL</small><h2>🌍 Globo 3D • NASA / USGS</h2><button id="gps">Minha localização</button><button id="gpsstop">Parar localização</button><button id="nasarefresh">Atualizar satélite</button><p id="gpsstate">Localização privada, somente neste navegador. Não representa a posição do Arduino.</p><p id="nasastate">Carregando imagens NASA...</p><p id="quakestate"></p><div id="earth3d" style="height: min(65vh,620px);min-height:340px;position:relative;overflow:hidden;border-radius:15px"></div><p>Imagens NASA GIBS • Eventos USGS das últimas 24 horas • Sem dados simulados. Imagens diárias podem ter atraso e lacunas.</p></section><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Widgets/widgets.css"><style>#earth3d canvas{height:100%;width:100%;background:none;border-radius:0}</style><script>window.CESIUM_BASE_URL='https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/';</script><script src="https://cdn.jsdelivr.net/npm/cesium@1.127.0/Build/Cesium/Cesium.js"></script><script>
 (()=>{const el=id=>document.getElementById(id);try{
 const C=Cesium,v=new C.Viewer('earth3d',{baseLayer:false,baseLayerPicker:false,geocoder:false,animation:false,timeline:false,homeButton:true,sceneModePicker:false,fullscreenButton:true,navigationHelpButton:false});v.scene.globe.baseColor=C.Color.DARKSLATEGRAY;
 let layer,watch=null,marker;const events=new C.CustomDataSource('USGS');v.dataSources.add(events);
@@ -220,6 +220,9 @@ el('gps').onclick=()=>{if(!navigator.geolocation){el('gpsstate').textContent='GP
 let port,reader,active=false,rows=[],values=[],peak=-1,events=0,above=false;
 const ctx=$('graph').getContext('2d');
 let noiseProfile=null,noiseCapture=null,noiseTimer=null,lastRawAt=0,rawView=true,rawThreshold=100;
+const noiseStorageKey="pirisismo-noise-adaptive-v1";let adaptiveEnabled=true,adaptWindow=null,adaptCandidates=[],adaptLastAt=0;
+function readNoise(){try{const p=JSON.parse(localStorage.getItem(noiseStorageKey)||"null");if(p&&Number.isInteger(p.low)&&Number.isInteger(p.high)&&p.low>=0&&p.high<=1023&&p.high-p.low>=0&&p.high-p.low<900){noiseProfile={low:p.low,high:p.high};adaptiveEnabled=p.adaptive!==false;rawThreshold=Number.isFinite(p.rawThreshold)&&p.rawThreshold>=1&&p.rawThreshold<=1023?p.rawThreshold:100;rawView=false;$('threshold').value=String(Number.isFinite(p.threshold)&&p.threshold>=1&&p.threshold<=1023?p.threshold:20);}}catch{}}
+function saveNoise(){try{if(noiseProfile)localStorage.setItem(noiseStorageKey,JSON.stringify({...noiseProfile,adaptive:adaptiveEnabled,rawThreshold,threshold:Number($('threshold').value)||20}));else localStorage.removeItem(noiseStorageKey);}catch{}}
 function noiseMode(){return noiseProfile?'filtered:'+noiseProfile.low+':'+noiseProfile.high:'raw';}
 function noiseEnvelope(samples){
  if(!Array.isArray(samples)||samples.length<40)return null;
@@ -232,16 +235,61 @@ function filteredSignal(value,profile=noiseProfile){return profile?Math.max(0,pr
 function draw(){
  ctx.clearRect(0,0,1000,240);if(!values.length)return;
  ctx.beginPath();ctx.strokeStyle=noiseProfile&&!rawView?'#78f2d1':'#b78aff';ctx.lineWidth=2;
- values.forEach((v,i)=>{const visible=noiseProfile&&!rawView?filteredSignal(v):v;let x=i*1000/Math.max(1,values.length-1),y=235-visible/1023*230;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ let started=false;values.forEach((v,i)=>{const visible=noiseProfile&&!rawView?v.signal:v.raw;if(visible===null){started=false;return;}let x=i*1000/Math.max(1,values.length-1),y=235-visible/1023*230;started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true;});ctx.stroke();
 }
 function notifyNoiseMode(){
  above=false;
  window.dispatchEvent(new CustomEvent('pirisismo-filter-changed',{detail:{mode:noiseMode()}}));
 }
 function noiseStatus(){
- $('noise-toggle').disabled=!noiseProfile;$('noise-off').disabled=!noiseProfile;
+ $('noise-toggle').disabled=!noiseProfile;$('noise-off').disabled=!noiseProfile;$('noise-adapt').disabled=!noiseProfile;
+ $('noise-adapt').textContent=adaptiveEnabled?'Pausar ajuste automático':'Ativar ajuste automático';
  $('noise-toggle').textContent=rawView?'Ver sinal filtrado':'Ver sinal bruto';
  $('threshold-label').textContent=noiseProfile?'Limiar de evento (desvio ADC)':'Limiar de evento (ADC bruto)';
+}
+function resetAdaptive(){adaptWindow=null;adaptCandidates=[];adaptLastAt=0;}
+function displayNoiseStatus(extra=''){
+ if(!noiseProfile)return;
+ $('noise-state').textContent='Filtro '+(adaptiveEnabled?'adaptativo':'fixo')+' ligado • faixa de repouso: '+noiseProfile.low+'–'+noiseProfile.high+' ADC. Gráfico: '+(rawView?'sinal bruto':'sinal filtrado')+'. '+extra;
+}
+function candidateEnvelope(samples){
+ if(samples.length<40)return null;
+ const a=samples.slice().sort((x,y)=>x-y),q=p=>a[Math.floor((a.length-1)*p)];
+ if(samples.filter(x=>x<=1||x>=1022).length>samples.length*.05)return null;
+ const low=Math.max(0,q(.05)-12),high=Math.min(1023,q(.95)+12);
+ if(high-low>=900)return null;
+ // Rejeita janelas com picos isolados fortes e com mudanças abruptas internas.
+ if(a[0]<low-50||a[a.length-1]>high+50)return null;
+ const thirds=[0,1,2].map(i=>samples.slice(Math.floor(samples.length*i/3),Math.floor(samples.length*(i+1)/3)).sort((x,y)=>x-y));
+ const mids=thirds.map(g=>(g[Math.floor((g.length-1)*.25)]+g[Math.floor((g.length-1)*.75)])/2);
+ if(Math.max(...mids)-Math.min(...mids)>45)return null;
+ return {low,high};
+}
+function observeAdaptive(value,now){
+ if(!noiseProfile||!adaptiveEnabled||noiseCapture||$('piri-cal-panel')?.hidden===false){resetAdaptive();return;}
+ if(adaptLastAt&&now-adaptLastAt>1200)resetAdaptive();adaptLastAt=now;
+ if(!adaptWindow)adaptWindow={start:now,samples:[]};
+ adaptWindow.samples.push(value);
+ if(now-adaptWindow.start<4000)return;
+ const c=candidateEnvelope(adaptWindow.samples);adaptWindow={start:now,samples:[]};
+ if(!c){adaptCandidates=[];return;}
+ const previous=adaptCandidates.at(-1);
+ if(previous&&(Math.abs(c.low-previous.low)>20||Math.abs(c.high-previous.high)>20))adaptCandidates=[];
+ adaptCandidates.push(c);if(adaptCandidates.length>5)adaptCandidates.shift();
+ const stable=adaptCandidates.slice(-3);
+ if(stable.length<3)return;
+ const lows=stable.map(p=>p.low).sort((a,b)=>a-b),highs=stable.map(p=>p.high).sort((a,b)=>a-b);
+ if(lows[2]-lows[0]>20||highs[2]-highs[0]>20)return;
+ const target={low:lows[1],high:highs[1]};
+ const delta=Math.max(Math.abs(target.low-noiseProfile.low),Math.abs(target.high-noiseProfile.high));
+ if(delta>150&&adaptCandidates.length<5)return;
+ // Só altera uma faixa suficientemente diferente, em passos limitados.
+ const step=d=>Math.abs(d)<12?0:Math.max(-20,Math.min(20,d));
+ const next={low:noiseProfile.low+step(target.low-noiseProfile.low),high:noiseProfile.high+step(target.high-noiseProfile.high)};
+ if(next.low===noiseProfile.low&&next.high===noiseProfile.high)return;
+ if(next.low>next.high||next.high-next.low>=900)return;
+ noiseProfile=next;notifyNoiseMode();above=filteredSignal(value)>=Math.max(1,Number($('threshold').value)||20);
+ saveNoise();displayNoiseStatus('Faixa ajustada automaticamente após padrão estável.');
 }
 function cancelNoiseCalibration(message){
  if(noiseTimer!==null)clearTimeout(noiseTimer);noiseTimer=null;noiseCapture=null;$('noise-calibrate').disabled=false;
@@ -251,27 +299,30 @@ $('noise-calibrate').onclick=()=>{
  if(!lastRawAt||Date.now()-lastRawAt>1500){$('noise-state').textContent='Conecte o Arduino e aguarde leituras antes de calibrar.';return;}
  if(noiseCapture)return;
  const until=Date.now()+5000;
- noiseCapture={samples:[],until};above=false;$('noise-calibrate').disabled=true;$('noise-state').textContent='Calibrando por 5 segundos. Não mexa no aparelho nem na superfície.';
+ resetAdaptive();noiseCapture={samples:[],until};above=false;$('noise-calibrate').disabled=true;$('noise-state').textContent='Calibrando por 5 segundos. Não mexa no aparelho nem na superfície.';
  noiseTimer=setTimeout(()=>{
   const c=noiseCapture;cancelNoiseCalibration();
   if(!c||Date.now()-lastRawAt>700){$('noise-state').textContent='Calibração interrompida: sem leituras recentes.';return;}
   const profile=noiseEnvelope(c.samples);
   if(!profile){$('noise-state').textContent='Não foi possível obter uma faixa de repouso utilizável. Confira a ligação do sensor e tente novamente.';return;}
   if(!noiseProfile){rawThreshold=Number($('threshold').value)||100;$('threshold').value='20';}
-  noiseProfile=profile;rawView=false;notifyNoiseMode();noiseStatus();draw();
-  $('noise-state').textContent='Filtro ligado • faixa de repouso: '+profile.low+'–'+profile.high+' ADC. Eventos usam o desvio fora dessa faixa. Gráfico: sinal filtrado.';
+  noiseProfile=profile;adaptiveEnabled=true;rawView=false;resetAdaptive();
+  values=values.map(v=>({raw:v.raw,signal:null}));notifyNoiseMode();noiseStatus();saveNoise();draw();displayNoiseStatus('Ajuste lento automático ativo.');
  },5000);
 };
-$('noise-toggle').onclick=()=>{if(!noiseProfile)return;rawView=!rawView;noiseStatus();draw();$('noise-state').textContent='Filtro ligado • faixa de repouso: '+noiseProfile.low+'–'+noiseProfile.high+' ADC. Gráfico: '+(rawView?'sinal bruto':'sinal filtrado')+'. A detecção usa o desvio filtrado.';};
-$('noise-off').onclick=()=>{cancelNoiseCalibration();noiseProfile=null;rawView=true;$('threshold').value=String(rawThreshold);notifyNoiseMode();noiseStatus();draw();$('noise-state').textContent='Filtro desligado. Sinal bruto e limiar bruto restaurados.';$('noise-signal').textContent='Desvio filtrado: —';};
-noiseStatus();
+$('noise-toggle').onclick=()=>{if(!noiseProfile)return;rawView=!rawView;noiseStatus();draw();displayNoiseStatus('A detecção usa o desvio filtrado.');};
+$('noise-adapt').onclick=()=>{if(!noiseProfile)return;adaptiveEnabled=!adaptiveEnabled;resetAdaptive();noiseStatus();saveNoise();displayNoiseStatus(adaptiveEnabled?'Ajuste lento automático ativo.':'Ajuste automático pausado.');};
+$('noise-off').onclick=()=>{cancelNoiseCalibration();noiseProfile=null;rawView=true;resetAdaptive();$('threshold').value=String(rawThreshold);notifyNoiseMode();noiseStatus();saveNoise();draw();$('noise-state').textContent='Filtro desligado. Sinal bruto e limiar bruto restaurados.';$('noise-signal').textContent='Desvio filtrado: —';};
+readNoise();noiseStatus();if(noiseProfile){notifyNoiseMode();displayNoiseStatus('Faixa salva neste navegador; retire interferências e recalibre se mudar de sensor ou instalação.');}
+$('threshold').addEventListener('change',()=>{if(noiseProfile)saveNoise();});
 function sample(line){
  if(!/^\d+$/.test(line.trim()))return;let v=Number(line.trim());if(v>1023)return;
- let t=new Date().toISOString();lastRawAt=Date.now();rows.push([t,v]);values.push(v);if(values.length>240)values.shift();
+ let t=new Date().toISOString();lastRawAt=Date.now();rows.push([t,v]);
  $('current').textContent=v;$('count').textContent=rows.length;
  if(v>peak){peak=v;$('peak').textContent=v;$('record').textContent=v+' ADC bruto • '+new Date(t).toLocaleString('pt-BR');}
  if(noiseCapture&&lastRawAt<=noiseCapture.until)noiseCapture.samples.push(v);
  const signal=filteredSignal(v),filtered=!!noiseProfile,mode=noiseMode();
+ values.push({raw:v,signal:filtered&&!noiseCapture?signal:null});if(values.length>240)values.shift();
  $('noise-signal').textContent=filtered?'Desvio filtrado atual: '+signal+' ADC':'Desvio filtrado: —';
  let high=!noiseCapture&&signal>=Math.max(1,Number($('threshold').value)||100);
  if(high&&!above){
@@ -281,7 +332,7 @@ function sample(line){
  }
  above=high;
  window.dispatchEvent(new CustomEvent('pirisismo-sample',{detail:{adc:v,time:t,signal,mode,filtered}}));
- draw();$('msg').textContent='Recebendo dados reais do Arduino.';
+ observeAdaptive(v,lastRawAt);draw();$('msg').textContent='Recebendo dados reais do Arduino.';
 }
 let usbBusy=false;
 async function readUSBAtRate(rate){
