@@ -46,44 +46,129 @@
 const C=Cesium,v=new C.Viewer('earth3d',{baseLayer:false,baseLayerPicker:false,geocoder:false,animation:false,timeline:false,homeButton:true,sceneModePicker:false,fullscreenButton:true,navigationHelpButton:false});v.scene.globe.baseColor=C.Color.DARKSLATEGRAY;
 let layer,watch=null,marker;const events=new C.CustomDataSource('USGS');v.dataSources.add(events);
 function nasa(){const day=new Date(Date.now()-86400000).toISOString().slice(0,10);if(layer)v.imageryLayers.remove(layer);const p=new C.WebMapServiceImageryProvider({url:'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi',layers:'VIIRS_NOAA20_CorrectedReflectance_TrueColor',parameters:{transparent:false,format:'image/jpeg',time:day},credit:'NASA GIBS / NOAA-20 VIIRS',maximumLevel:8});layer=v.imageryLayers.addImageryProvider(p);el('nasastate').textContent='NASA VIIRS • data solicitada: '+day+' UTC (dia anterior para reduzir lacunas)';p.errorEvent.addEventListener(()=>{el('nasastate').textContent='NASA: falha ou lacuna em imagens de '+day+' UTC. Tente atualizar.'});}
-let station=null,lastLocalEvent=null,stationRequest=0;
+let station=null,stationRequest=0;
 const localEvents=new C.CustomDataSource('PiriSismo');v.dataSources.add(localEvents);
 const networkEvents=new C.CustomDataSource('PiriSismo Global');v.dataSources.add(networkEvents);window.PiriNetworkGlobe=networkEvents;if(window.PiriNetworkRefresh)window.PiriNetworkRefresh();
-const sourceGuess=new C.CustomDataSource('PiriSismo • hipótese manual');v.dataSources.add(sourceGuess);
+const sourceGuess=new C.CustomDataSource('PiriSismo • distância experimental');v.dataSources.add(sourceGuess);
 const stationMarker=new C.CustomDataSource('PiriSismo • estação privada');v.dataSources.add(stationMarker);
 const panel=document.createElement('div');
 panel.innerHTML=`<style>
 #piri-origin{display:grid;gap:12px;border:1px solid #50387b;border-radius:14px;padding:16px;margin:12px 0}
 #piri-origin h3,#piri-origin p{margin:0}
-#piri-origin form{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-#piri-origin label{flex:1;min-width:145px;display:grid;gap:6px;color:#d7e4ff}
-#piri-origin select,#piri-origin input{min-height:44px;width:100%;border:1px solid #50387b;border-radius:10px;padding:10px;background:#090d20;color:#edf0ff;font:inherit}
+#piri-origin .origin-actions{display:flex;flex-wrap:wrap;gap:8px}
 #piri-origin button{min-height:44px;margin:0}
 #piri-origin button:disabled{opacity:.5;cursor:not-allowed}
-#piri-origin-result{color:#8df5ff;font-weight:600}
-#piri-origin-note{font-size:.9rem}
+#piri-origin-result{font-size:clamp(22px,5vw,34px);color:#8df5ff;font-weight:700}
+#piri-origin-note,#piri-origin-detail{font-size:.95rem}
+#piri-cal-progress{color:#e2ccff;font-weight:600}
+#piri-origin [hidden]{display:none!important}
 </style>
 <button id="stationloc" type="button">Cadastrar localização do PiriSismo</button><button id="stationclear" type="button">Apagar localização</button>
 <p id="stationstate" role="status">Estação sem localização. Cadastre perto do aparelho. A posição fica somente neste navegador, nesta sessão.</p>
-<div id="piri-origin"><h3>Possível origem da vibração</h3>
+<div id="piri-origin"><h3>Distância automática experimental</h3>
 <p id="piri-origin-event">Último evento: nenhum registrado.</p>
-<p id="piri-origin-note">Um único piezo não mede direção nem distância. Informe sua hipótese para visualizar no mapa; ela não é calculada pelo sensor.</p>
-<form id="piri-origin-form">
-<label>Direção estimada por você<select id="piri-origin-direction" required><option value="">Selecione</option><option value="0">Norte</option><option value="45">Nordeste</option><option value="90">Leste</option><option value="135">Sudeste</option><option value="180">Sul</option><option value="225">Sudoeste</option><option value="270">Oeste</option><option value="315">Noroeste</option></select></label>
-<label>Distância estimada (m)<input id="piri-origin-distance" type="number" min="1" max="100000" step="any" placeholder="Ex.: 35" required inputmode="decimal"></label>
-<button id="piri-origin-plot" type="submit" disabled>Marcar hipótese no mapa</button>
-<button id="piri-origin-clear" type="button">Limpar hipótese</button>
-</form><p id="piri-origin-result" role="status" aria-live="polite">Direção e distância: indeterminadas.</p>
+<p id="piri-origin-result" role="status" aria-live="polite">Distância indeterminada</p>
+<p id="piri-origin-detail">Calibre o aparelho para habilitar estimativas equivalentes às vibrações de teste.</p>
+<p>Direção: indeterminada (um único sensor).</p>
+<p id="piri-origin-note">O pico ADC depende da força da vibração, do piso e do sensor. O cálculo compara com testes conhecidos; não mede a distância real de fontes desconhecidas. O mapa mostra um raio experimental, não um epicentro.</p>
+<div class="origin-actions"><button id="piri-cal-start" type="button">Calibrar distância automática</button><button id="piri-cal-reset" type="button">Apagar calibração</button><button id="piri-origin-view" type="button" disabled>Ver círculo no mapa</button></div>
+<div id="piri-cal-panel" hidden><p id="piri-cal-progress" role="status" aria-live="polite"></p><p>Use a mesma batida leve, na mesma superfície, com força parecida. Mantenha o sensor imóvel. Após clicar, você terá 5 segundos para se posicionar; faça uma única batida quando aparecer “AGORA”.</p><div class="origin-actions"><button id="piri-cal-take" type="button">Iniciar medição</button><button id="piri-cal-cancel" type="button">Cancelar</button></div></div>
+<p id="piri-cal-summary"></p>
 </div>`;
 el('gpsstate').after(panel);
-function clearSource(message='Direção e distância: indeterminadas.'){sourceGuess.entities.removeAll();el('piri-origin-result').textContent=message;}
-function updateSourceAvailability(){el('piri-origin-plot').disabled=!station||!lastLocalEvent;}
-function destination(lat,lon,bearing,meters){
- const rad=Math.PI/180,R=6371008.8,p=lat*rad,l=lon*rad,b=bearing*rad,d=meters/R;
- const p2=Math.asin(Math.max(-1,Math.min(1,Math.sin(p)*Math.cos(d)+Math.cos(p)*Math.sin(d)*Math.cos(b))));
- const l2=l+Math.atan2(Math.sin(b)*Math.sin(d)*Math.cos(p),Math.cos(d)-Math.sin(p)*Math.sin(p2));
- return {lat:p2/rad,lon:((l2/rad+540)%360)-180};
+const refDistances=[1,2,3],repeats=3,calKey='pirisismo-distance-cal-v1';
+let model=null,session=null,recording=null,ticker=null,estimateCapture=null,estimateTimer=null,lastSampleAt=0,lastEstimate=null;
+const fmt=n=>Number(n).toLocaleString('pt-BR',{maximumFractionDigits:1});
+const median=a=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length/2)];
+function validateModel(groups){
+ if(!Array.isArray(groups)||groups.length!==3||groups.some(g=>!Array.isArray(g)||g.length!==repeats||g.some(p=>!Number.isInteger(p)||p<=0||p>=1023)))return null;
+ const refs=groups.map((g,i)=>({distance:refDistances[i],median:median(g),min:Math.min(...g),max:Math.max(...g)}));
+ for(let i=0;i<refs.length-1;i++)if(refs[i].min<=refs[i+1].max)return null;
+ return refs;
 }
+function estimateDistance(refs,peak){
+ if(!refs||!Number.isFinite(peak)||peak>=1023||peak>refs[0].median||peak<refs[2].median)return null;
+ for(let i=0;i<refs.length-1;i++){
+  const a=refs[i],b=refs[i+1];
+  if(peak<=a.median&&peak>=b.median){
+   const ratio=(a.median-peak)/(a.median-b.median);
+   return {distance:a.distance+(b.distance-a.distance)*ratio,near:a.distance,far:b.distance};
+  }
+ }
+ return null;
+}
+function readModel(){
+ try{const saved=JSON.parse(localStorage.getItem(calKey)||'null');return validateModel(saved);}catch{return null;}
+}
+function setModel(groups){model=validateModel(groups);try{if(model)localStorage.setItem(calKey,JSON.stringify(groups));else localStorage.removeItem(calKey);}catch{}}
+model=readModel();
+function updateCalibrationSummary(){
+ el('piri-cal-summary').textContent=model?'Calibração local: '+model.map(r=>r.distance+' m = '+r.median+' ADC (mediana de três testes)').join(' • ')+'. Válida somente enquanto instalação e tipo de teste forem semelhantes.':'Nenhuma calibração válida. São 3 batidas de teste a cada distância: 1, 2 e 3 metros.';
+}
+function clearSource(message='Distância indeterminada',detail='Aguardando uma vibração após calibração.'){
+ lastEstimate=null;sourceGuess.entities.removeAll();
+ el('piri-origin-result').textContent=message;el('piri-origin-detail').textContent=detail;el('piri-origin-view').disabled=true;
+}
+function drawEstimate(){
+ sourceGuess.entities.removeAll();el('piri-origin-view').disabled=true;
+ if(!lastEstimate||!station)return;
+ const result=lastEstimate;
+ const pos=C.Cartesian3.fromDegrees(station.lon,station.lat);
+ const description='Distância equivalente ao teste: ~'+fmt(result.distance)+' m; intervalo entre referências: '+result.near+'–'+result.far+' m. Não é uma medição real nem um intervalo estatístico. Direção desconhecida. Incerteza da posição do navegador: '+fmt(station.accuracy)+' m.';
+ sourceGuess.entities.add({name:'Limite externo da faixa de calibração • experimental',position:pos,ellipse:{semiMajorAxis:result.far,semiMinorAxis:result.far,material:C.Color.CYAN.withAlpha(.14),outline:true,outlineColor:C.Color.CYAN},description});
+ sourceGuess.entities.add({name:'Limite interno da faixa de calibração • experimental',position:pos,ellipse:{semiMajorAxis:result.near,semiMinorAxis:result.near,fill:false,outline:true,outlineColor:C.Color.CYAN},description});
+ sourceGuess.entities.add({name:'Raio equivalente à calibração • experimental',position:pos,ellipse:{semiMajorAxis:result.distance,semiMinorAxis:result.distance,fill:false,outline:true,outlineColor:C.Color.YELLOW},description});
+ el('piri-origin-view').disabled=false;
+}
+function showEstimate(peak,count){
+ if(!model){clearSource('Distância indeterminada','Calibração necessária: o ADC sozinho não determina distância.');return;}
+ if(count<3||Date.now()-lastSampleAt>500){clearSource('Distância indeterminada','Poucas amostras válidas ou leitura interrompida.');return;}
+ const r=estimateDistance(model,peak);
+ if(!r){clearSource('Distância fora da calibração','Pico '+peak+' ADC. Não é possível extrapolar uma distância confiável; nenhuma origem foi marcada.');return;}
+ lastEstimate=r;
+ el('piri-origin-result').textContent='~ '+fmt(r.distance)+' m (equivalente ao teste)';
+ el('piri-origin-detail').textContent='Pico '+peak+' ADC • Faixa entre referências: '+r.near+'–'+r.far+' m. Não é uma distância confirmada de uma fonte desconhecida.'+(station?(station.accuracy>=r.distance?' Atenção: localização do navegador com incerteza de '+fmt(station.accuracy)+' m, maior ou igual ao raio experimental.':' Incerteza da posição da estação: '+fmt(station.accuracy)+' m.'):' Cadastre a localização da estação para visualizar o círculo.');
+ drawEstimate();
+}
+function cancelEstimateCapture(){if(estimateTimer!==null)clearTimeout(estimateTimer);estimateTimer=null;estimateCapture=null;}
+function stopRecording(){if(ticker!==null)clearInterval(ticker);ticker=null;recording=null;el('piri-cal-take').disabled=false;}
+function nextStep(message=''){
+ if(!session)return;
+ const i=session.groups.findIndex(g=>g.length<repeats);
+ if(i<0){
+  const refs=validateModel(session.groups);
+  if(!refs){setModel(null);session=null;el('piri-cal-panel').hidden=true;el('piri-cal-summary').textContent='Calibração rejeitada: os sinais nas três distâncias ficaram sobrepostos ou não diminuíram de forma consistente. Repita com uma fonte e piso mais consistentes.';el('piri-cal-start').disabled=false;clearSource('Distância indeterminada','A calibração não demonstrou uma relação utilizável entre pico e distância.');return;}
+  setModel(session.groups);session=null;el('piri-cal-panel').hidden=true;el('piri-cal-start').disabled=false;updateCalibrationSummary();clearSource('Calibrado • aguardando evento','As próximas vibrações terão uma estimativa automática quando o pico estiver dentro da curva medida.');return;
+ }
+ el('piri-cal-progress').textContent=(message?message+' • ':'')+'Distância de teste: '+refDistances[i]+' m — batida '+(session.groups[i].length+1)+' de '+repeats+' ('+ (session.groups.reduce((a,g)=>a+g.length,0))+'/9 concluídas).';
+}
+el('piri-cal-start').onclick=()=>{
+ if(Date.now()-lastSampleAt>1000){el('piri-cal-summary').textContent='Conecte o Arduino USB e aguarde leituras no gráfico antes de calibrar.';return;}
+ session={groups:[[],[],[]]};stopRecording();cancelEstimateCapture();clearSource('Calibração em andamento','A estimativa automática ficará pausada durante os testes.');el('piri-cal-panel').hidden=false;el('piri-cal-start').disabled=true;nextStep();
+};
+el('piri-cal-take').onclick=()=>{
+ if(!session||recording)return;
+ if(Date.now()-lastSampleAt>1000){nextStep('Arduino sem leituras. Reconecte o USB');return;}
+ const i=session.groups.findIndex(g=>g.length<repeats);
+ if(i<0)return;
+ const now=Date.now();
+ recording={index:i,start:now+5000,end:now+8500,peak:0,count:0,threshold:Number(el('threshold').value)};
+ el('piri-cal-take').disabled=true;
+ ticker=setInterval(()=>{
+  if(!recording)return;
+  const rec=recording,n=Date.now();
+  if(n<rec.start){el('piri-cal-progress').textContent='Prepare-se a '+refDistances[rec.index]+' m • '+Math.ceil((rec.start-n)/1000)+' s';return;}
+  if(n<rec.end){el('piri-cal-progress').textContent='AGORA: uma batida leve a '+refDistances[rec.index]+' m!';return;}
+  stopRecording();
+  if(!session)return;
+  if(rec.count<10||Date.now()-lastSampleAt>700||rec.peak<Math.max(1,rec.threshold)||rec.peak>=1023){nextStep('Medição não aceita: sinal ausente, abaixo do limiar ou saturado. Tente de novo');return;}
+  session.groups[rec.index].push(rec.peak);nextStep('Registrado: '+rec.peak+' ADC');
+ },100);
+};
+el('piri-cal-cancel').onclick=()=>{stopRecording();session=null;el('piri-cal-panel').hidden=true;el('piri-cal-start').disabled=false;updateCalibrationSummary();clearSource('Distância indeterminada',model?'Calibração anterior preservada. Aguardando uma nova vibração.':'Calibração cancelada.');};
+el('piri-cal-reset').onclick=()=>{stopRecording();cancelEstimateCapture();session=null;setModel(null);el('piri-cal-panel').hidden=true;el('piri-cal-start').disabled=false;updateCalibrationSummary();clearSource('Distância indeterminada','Calibração apagada.');};
+el('piri-origin-view').onclick=()=>{if(!station||!lastEstimate)return;v.camera.flyTo({destination:C.Cartesian3.fromDegrees(station.lon,station.lat,Math.max(25,lastEstimate.far*5,station.accuracy*2))});};
+updateCalibrationSummary();
 el('stationloc').onclick=()=>{
  if(!navigator.geolocation){el('stationstate').textContent='Geolocalização indisponível';return;}
  const request=++stationRequest;
@@ -92,40 +177,29 @@ el('stationloc').onclick=()=>{
   if(request!==stationRequest)return;
   const {latitude,longitude,accuracy}=p.coords;
   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||!Number.isFinite(accuracy)||accuracy<0){el('stationstate').textContent='Posição indisponível ou sem precisão informada.';return;}
-  station={lat:latitude,lon:longitude,accuracy};
-  clearSource();stationMarker.entities.removeAll();localEvents.entities.removeAll();
+  station={lat:latitude,lon:longitude,accuracy};stationMarker.entities.removeAll();localEvents.entities.removeAll();
   stationMarker.entities.add({name:'PiriSismo • estação (posição do navegador)',position:C.Cartesian3.fromDegrees(station.lon,station.lat),point:{pixelSize:10,color:C.Color.CYAN,outlineColor:C.Color.WHITE,outlineWidth:2},description:'Precisão informada pelo navegador: aproximadamente '+Math.round(station.accuracy)+' m. Posição da estação, não da origem da vibração.'});
-  el('stationstate').textContent='Estação cadastrada nesta sessão • incerteza da posição: '+Math.round(station.accuracy)+' m. Se o computador estiver longe do aparelho, a posição pode estar incorreta.';
+  el('stationstate').textContent='Estação cadastrada nesta sessão • incerteza da posição: '+Math.round(station.accuracy)+' m. Mantenha o computador perto do aparelho.';
+  if(lastEstimate){el('piri-origin-detail').textContent+=' Posição cadastrada: incerteza de '+fmt(station.accuracy)+' m.'+(station.accuracy>=lastEstimate.distance?' Maior ou igual ao raio experimental.':'');}
+  drawEstimate();
   v.camera.flyTo({destination:C.Cartesian3.fromDegrees(station.lon,station.lat,Math.max(450,station.accuracy*3))});
-  updateSourceAvailability();
  },()=>{if(request===stationRequest)el('stationstate').textContent='Permissão negada ou localização indisponível. Tente novamente.';},{enableHighAccuracy:true,maximumAge:0,timeout:15000});
 };
-el('stationclear').onclick=()=>{++stationRequest;station=null;localEvents.entities.removeAll();stationMarker.entities.removeAll();clearSource();updateSourceAvailability();el('stationstate').textContent='Localização apagada.';};
-el('piri-origin-clear').onclick=()=>{clearSource();el('piri-origin-form').reset();};
-el('piri-origin-form').onsubmit=e=>{
- e.preventDefault();
- if(!station||!lastLocalEvent){clearSource('Cadastre a estação e aguarde uma vibração registrada.');return;}
- const control=el('piri-origin-direction'),distance=Number(el('piri-origin-distance').value),bearing=Number(control.value);
- if(control.value===''||!Number.isFinite(distance)||distance<1||distance>100000||![0,45,90,135,180,225,270,315].includes(bearing)){clearSource('Informe uma direção e uma distância válida, entre 1 e 100.000 metros.');return;}
- const dir=control.options[control.selectedIndex].text;
- const end=destination(station.lat,station.lon,bearing,distance);
- const pos=C.Cartesian3.fromDegrees(end.lon,end.lat,0);
- const start=C.Cartesian3.fromDegrees(station.lon,station.lat,0);
- const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:2});
- const eventText=lastLocalEvent.adc+' ADC • '+new Date(lastLocalEvent.time).toLocaleString('pt-BR');
- clearSource();
- sourceGuess.entities.add({name:'PiriSismo • direção HIPOTÉTICA',polyline:{positions:[start,pos],width:4,clampToGround:true,material:C.Color.CYAN},description:'Trajeto de uma hipótese manual; não é uma trajetória medida.'});
- sourceGuess.entities.add({name:'Possível origem • HIPÓTESE MANUAL',position:pos,point:{pixelSize:14,color:C.Color.YELLOW,outlineColor:C.Color.BLACK,outlineWidth:2},description:'Direção informada: '+dir+' ('+bearing+'°) • Distância informada: '+fmt(distance)+' m • Evento: '+eventText+' • Incerteza da posição da estação: '+fmt(station.accuracy)+' m. Origem não medida nem confirmada.'});
- const warning=station.accuracy>=distance?' ATENÇÃO: a incerteza da localização da estação é igual ou maior que a distância informada. O marcador pode estar muito deslocado.':' A incerteza da origem não foi medida; a precisão do navegador não valida a hipótese.';
- el('piri-origin-result').textContent='Hipótese manual: '+dir+' ('+bearing+'°), '+fmt(distance)+' m • Evento '+eventText+' • Incerteza da posição da estação: '+fmt(station.accuracy)+' m.'+warning;
- v.flyTo(sourceGuess,{offset:new C.HeadingPitchRange(0,-Math.PI/2,Math.max(150,distance*2.8,station.accuracy*2))}).catch(()=>{});
-};
+el('stationclear').onclick=()=>{++stationRequest;station=null;localEvents.entities.removeAll();stationMarker.entities.removeAll();sourceGuess.entities.removeAll();el('piri-origin-view').disabled=true;el('stationstate').textContent='Localização apagada.';};
+window.addEventListener('pirisismo-sample',e=>{
+ const adc=Number(e.detail?.adc);if(!Number.isInteger(adc)||adc<0||adc>1023)return;
+ const n=Date.now();lastSampleAt=n;
+ if(recording&&n>=recording.start&&n<recording.end){recording.peak=Math.max(recording.peak,adc);recording.count++;}
+ if(estimateCapture){estimateCapture.peak=Math.max(estimateCapture.peak,adc);estimateCapture.count++;}
+});
 window.addEventListener('pirisismo-vibration',e=>{
  const d=e.detail;
  const adc=Number(d?.adc),time=new Date(d?.time).getTime();if(!Number.isInteger(adc)||adc<0||adc>1023||!Number.isFinite(time))return;
- lastLocalEvent={adc,time};
  el('piri-origin-event').textContent='Último evento: '+adc+' ADC • '+new Date(time).toLocaleString('pt-BR');
- updateSourceAvailability();
+ if(!session&&!estimateCapture){
+  clearSource('Analisando vibração…','Aguardando o pico do evento.');
+  estimateCapture={peak:adc,count:0};estimateTimer=setTimeout(()=>{const cap=estimateCapture;estimateCapture=null;estimateTimer=null;if(cap&&!session)showEstimate(cap.peak,cap.count);},800);
+ }
  if(!station){el('stationstate').textContent='Vibração registrada sem localização cadastrada.';return;}
  const start=Date.now();
  localEvents.entities.add({name:'PiriSismo • vibração local',position:C.Cartesian3.fromDegrees(station.lon,station.lat),point:{pixelSize:new C.CallbackProperty(()=>12+8*(1+Math.sin((Date.now()-start)/250)),false),color:C.Color.MAGENTA,outlineColor:C.Color.WHITE,outlineWidth:2},description:adc+' ADC • '+new Date(time).toLocaleString('pt-BR')+' • Posição da estação (incerteza aproximada: '+Math.round(station.accuracy)+' m), não epicentro.'});
